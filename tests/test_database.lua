@@ -41,6 +41,7 @@ local db = ns.Database:Initialize({
 })
 
 assert(db.frame.point == "CENTER")
+assert(db.showSwapNotifications == true, "existing characters should keep notifications enabled")
 assert(db.frame.x == 5000 and db.frame.y == -5000)
 assert(db.sets.A.main.itemID == 1001)
 assert(db.sets.A.name == "Tank")
@@ -61,5 +62,17 @@ assert(ns.Database:GetSetName("B") == "Damage")
 assert(ns.Database:SetSetName("B", "   "))
 assert(ns.Database:GetSetName("B") == "Arsenal B")
 assert(not ns.Database:SetSetName("B", string.rep("x", 49)))
+
+ns.Database:SetSwapNotificationsEnabled(false)
+assert(not ns.Database:AreSwapNotificationsEnabled())
+local restored = ns.Database:Initialize(SimpleArsenalSwapDB)
+assert(restored.showSwapNotifications == false, "disabled notifications must survive reinitialization")
+assert(restored.sets.A.main.itemID == 1003, "adding a preference must preserve the arsenals")
+assert(restored.sets.A.name == "Tank")
+assert(restored.frame.x == 5000 and restored.frame.y == -5000)
+ns.Database:SetSwapNotificationsEnabled(true)
+assert(ns.Database:Initialize(SimpleArsenalSwapDB).showSwapNotifications == true)
+assert(ns.Database:Initialize({ showSwapNotifications = "false" }).showSwapNotifications == true,
+    "invalid saved preferences should use the default")
 
 print("test_database.lua: ok")

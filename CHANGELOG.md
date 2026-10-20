@@ -4,6 +4,13 @@ All notable changes to Simple Arsenal Swap will be documented here.
 
 ## Unreleased
 
+## 0.2.1 - 2026-10-20
+
+### Added
+
+- A **Show swap notifications** checkbox in `/sas` to turn swap-success text on
+  or off. It is enabled by default and saved per character.
+
 ## 0.2.0 - 2026-09-19
 
 ### Added

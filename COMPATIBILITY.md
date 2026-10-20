@@ -1,5 +1,12 @@
 # Compatibility status
 
+## Version 0.2.1
+
+Uses the same client interfaces as 0.2.0 below. Adds a per-character notification
+checkbox without changing secure actions or bindings. Offline tests cover the
+default, saved preferences, UI toggle, and silent swap completion, including the
+combat notification path. The new checkbox has not yet been checked in-game.
+
 ## Version 0.2.0 targets
 
 | Client | Interface | Offline checks | Live test |

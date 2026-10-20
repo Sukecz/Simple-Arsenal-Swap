@@ -11,6 +11,7 @@ ns.Constants = {
 
 ns.Defaults = {
     schemaVersion = ns.Constants.SCHEMA_VERSION,
+    showSwapNotifications = true,
     frame = {
         point = "CENTER",
         relativePoint = "CENTER",

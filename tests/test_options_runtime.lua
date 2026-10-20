@@ -30,6 +30,8 @@ local function newWidget()
     function widget:SetDesaturated() end
     function widget:SetText(value) self.text = value end
     function widget:GetText() return self.text end
+    function widget:SetChecked(value) self.checked = value and true or false end
+    function widget:GetChecked() return self.checked end
     function widget:SetTextColor() end
     function widget:SetJustifyH() end
     function widget:SetAutoFocus() end
@@ -141,6 +143,22 @@ assert(frame.capture.parent == UIParent, "hotkey capture should cover the full U
 assert(frame.capture.allPointsTarget == UIParent, "mouse capture should work outside the options window")
 assert(frame.hotkey.text == ns.L.NOT_BOUND)
 assert(frame.status.text == ns.L.CONFIGURE_BOTH)
+assert(frame.showSwapNotifications:GetChecked())
+assert(frame.showSwapNotifications.label.text == ns.L.SHOW_SWAP_NOTIFICATIONS)
+local swapMacro = ns.Swap.button:GetAttribute("macrotext")
+inCombat = true
+frame.showSwapNotifications:SetChecked(false)
+frame.showSwapNotifications.scripts.OnClick(frame.showSwapNotifications)
+assert(not ns.Database:AreSwapNotificationsEnabled())
+assert(ns.Swap.button:GetAttribute("macrotext") == swapMacro,
+    "notification preferences must not modify the protected action")
+inCombat = false
+ns.Database:Initialize(SimpleArsenalSwapDB)
+ns.Options:Refresh()
+assert(not frame.showSwapNotifications:GetChecked(), "refresh should restore the saved preference")
+frame.showSwapNotifications:SetChecked(true)
+frame.showSwapNotifications.scripts.OnClick(frame.showSwapNotifications)
+assert(ns.Database:AreSwapNotificationsEnabled())
 
 frame.setA.title:SetText("Tank")
 frame.setA.title.scripts.OnEnterPressed(frame.setA.title)

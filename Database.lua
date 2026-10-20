@@ -73,9 +73,14 @@ function Database:Initialize(saved)
     saved = type(saved) == "table" and saved or {}
     local frame = type(saved.frame) == "table" and saved.frame or {}
     local sets = type(saved.sets) == "table" and saved.sets or {}
+    local showSwapNotifications = saved.showSwapNotifications
+    if type(showSwapNotifications) ~= "boolean" then
+        showSwapNotifications = ns.Defaults.showSwapNotifications
+    end
 
     self.data = {
         schemaVersion = ns.Constants.SCHEMA_VERSION,
+        showSwapNotifications = showSwapNotifications,
         frame = {
             point = VALID_POINTS[frame.point] and frame.point or ns.Defaults.frame.point,
             relativePoint = VALID_POINTS[frame.relativePoint] and frame.relativePoint or ns.Defaults.frame.relativePoint,
@@ -90,6 +95,14 @@ function Database:Initialize(saved)
 
     SimpleArsenalSwapDB = self.data
     return self.data
+end
+
+function Database:AreSwapNotificationsEnabled()
+    return self.data.showSwapNotifications
+end
+
+function Database:SetSwapNotificationsEnabled(enabled)
+    self.data.showSwapNotifications = enabled and true or false
 end
 
 function Database:GetSet(setKey)

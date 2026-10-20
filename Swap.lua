@@ -148,8 +148,10 @@ function Swap:OnEquipmentChanged()
 
     local targetKey = self.pendingTargetKey
     self:ClearSwapAttempt()
-    local arsenalName = ns.Database:GetSetName(targetKey)
-    ns.ApiCompat:ShowCombatMessage(string.format(ns.L.SWAP_SUCCESS, arsenalName), 0.2, 1, 0.2)
+    if ns.Database:AreSwapNotificationsEnabled() then
+        local arsenalName = ns.Database:GetSetName(targetKey)
+        ns.ApiCompat:ShowCombatMessage(string.format(ns.L.SWAP_SUCCESS, arsenalName), 0.2, 1, 0.2)
+    end
     return true
 end
 

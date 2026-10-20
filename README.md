@@ -12,7 +12,7 @@ between two configured weapon, shield, or off-hand combinations with one hotkey.
 - Burning Crusade Classic Anniversary
 - World of Warcraft: Forever beta — 1.60.1 (69913), live-tested by the maintainer
 
-Version `0.2.0` supports interface `16001` / `Camelot` for Forever,
+Version `0.2.1` supports interface `16001` / `Camelot` for Forever,
 Era/Hardcore (`11509`), and TBC (`20506`). It uses the client's `C_Item` API when available and falls back to legacy
 globals. See `COMPATIBILITY.md` for source evidence, the audit, and live-client checks.
 
@@ -37,6 +37,8 @@ After the equipped items match the target arsenal, a large 32px green success
 message is shown near the combat-text area, using the custom arsenal name when
 one is configured. Blizzard combat text and the UI error-message area remain
 fallbacks when the dedicated message frame is unavailable.
+Uncheck **Show swap notifications** in `/sas` to hide this success text.
+The option is enabled by default and saved separately for each character.
 
 ## Intended combinations
 

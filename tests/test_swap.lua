@@ -34,6 +34,10 @@ end
 function ns.Database:GetSetName(key)
     return key == "B" and "Damage" or "Tank"
 end
+local notificationsEnabled = true
+function ns.Database:AreSwapNotificationsEnabled()
+    return notificationsEnabled
+end
 
 ns.L = {
     ARSENAL_A = "Arsenal A",
@@ -93,6 +97,27 @@ assert(ns.Swap.pendingTargetKey == "B", "the protected combat macro path must re
 inventory[16], inventory[17] = 2001, nil
 assert(ns.Swap:OnEquipmentChanged())
 assert(shownMessage == "Damage equipped")
+
+notificationsEnabled = false
+for _, combat in ipairs({ false, true }) do
+    shownMessage = nil
+    inventory[16], inventory[17] = 1001, 1002
+    ns.ApiCompat.IsCombatLocked = function() return combat end
+    if combat then
+        local success, failure = ns.Swap:ToggleOutOfCombat()
+        assert(not success and failure == "combat")
+    else
+        ns.Swap:BeginSwapAttempt("B")
+    end
+    inventory[16], inventory[17] = 2001, nil
+    assert(ns.Swap:OnEquipmentChanged(), "silent swaps must still complete")
+    assert(shownMessage == nil, "disabled notifications must suppress every display path")
+    assert(ns.Swap.pendingTargetKey == nil, "silent swaps must clear their pending attempt")
+end
+notificationsEnabled = true
+ns.Swap:BeginSwapAttempt("B")
+assert(ns.Swap:OnEquipmentChanged())
+assert(shownMessage == "Damage equipped", "notifications should work again after re-enabling")
 
 ns.Database.sets.B = {
     main = ns.Database.sets.A.main,

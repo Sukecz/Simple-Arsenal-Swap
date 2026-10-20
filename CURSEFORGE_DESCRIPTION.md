@@ -14,6 +14,8 @@ Forever (1.60.1). Forever live testing was confirmed by the maintainer.
 5. Press it to swap, then press it again to swap back.
 
 A green on-screen message confirms the arsenal that was successfully equipped.
+Uncheck **Show swap notifications** in `/sas` to hide it. This preference is saved
+per character.
 
 Simple Arsenal Swap supports combinations such as:
 
