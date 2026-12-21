@@ -54,12 +54,12 @@ loadModule("Swap.lua")
 
 local macro = ns.Swap:BuildMacro(ns.Database.sets.A, ns.Database.sets.B)
 local expected = table.concat({
-    "/run SimpleArsenalSwap_ToggleOutOfCombat()",
     "/equipslot [combat] 16 item:1001",
     "/equipslot [combat] 17 item:1002",
     "/equipslot [combat] 16 item:2001",
 }, "\n")
 assert(macro == expected, macro)
+assert(ns.Swap:BuildMacro(ns.Database.sets.A, {}) == "")
 assert(#macro <= ns.Constants.MAX_MACRO_BYTES)
 assert(ns.Swap:GetActiveSet() == "A")
 assert(ns.Swap:GetTargetSetKey() == "B")
@@ -93,6 +93,8 @@ inventory[16], inventory[17] = 1001, 1002
 ns.ApiCompat.IsCombatLocked = function() return true end
 local ok, reason = ns.Swap:ToggleOutOfCombat()
 assert(not ok and reason == "combat")
+assert(ns.Swap.pendingTargetKey == nil)
+ns.Swap:OnHotkey(nil, "LeftButton", false)
 assert(ns.Swap.pendingTargetKey == "B", "the protected combat macro path must record its target")
 inventory[16], inventory[17] = 2001, nil
 assert(ns.Swap:OnEquipmentChanged())
@@ -104,8 +106,7 @@ for _, combat in ipairs({ false, true }) do
     inventory[16], inventory[17] = 1001, 1002
     ns.ApiCompat.IsCombatLocked = function() return combat end
     if combat then
-        local success, failure = ns.Swap:ToggleOutOfCombat()
-        assert(not success and failure == "combat")
+        ns.Swap:OnHotkey(nil, "LeftButton", false)
     else
         ns.Swap:BeginSwapAttempt("B")
     end

@@ -131,10 +131,10 @@ loadModule("SlashCommands.lua")
 loadModule("Core.lua")
 
 ns.Core:OnEvent("ADDON_LOADED", "SimpleArsenalSwap")
-assert(SimpleArsenalSwapDB and SimpleArsenalSwapDB.schemaVersion == 2)
+assert(SimpleArsenalSwapDB and SimpleArsenalSwapDB.schemaVersion == 3)
 assert(ns.Swap.button)
-assert(ns.Swap.button:GetAttribute("type") == "macro")
-assert(type(SimpleArsenalSwap_ToggleOutOfCombat) == "function")
+assert(ns.Swap.button:GetAttribute("type") == nil, "incomplete arsenals should have no action")
+assert(SimpleArsenalSwap_ToggleOutOfCombat == nil)
 assert(type(SlashCmdList.SIMPLEARSENALSWAP) == "function")
 
 local frame = ns.Options:CreateFrame()
@@ -230,5 +230,59 @@ assert(printed == "Arsenal B is equipped.")
 GetInventoryItemID = function() return nil end
 ns.SlashCommands:Handle("status")
 assert(printed == string.format(ns.L.ACTIVE_OTHER, "Tank"))
+
+local group = 2
+C_SpecializationInfo = { GetActiveSpecGroup = function() return group end }
+local offhand = { itemID = 3002, equipLoc = "INVTYPE_WEAPON" }
+local shield = { itemID = 1002, equipLoc = "INVTYPE_SHIELD" }
+ns.Database:SetItem("A", "off", shield)
+ns.Options:Show()
+ns.Core:OnEvent("PLAYER_LOGIN")
+assert(ns.Database.talentGroup == 2 and frame.title.text == string.format(ns.L.ADDON_NAME_WITH_SPEC, 2))
+assert(ns.Database:GetSet("B").main.itemID == 2001 and ns.Database:GetSetName("A") == "Tank")
+ns.Database:SetItem("B", "main", { itemID = 3001, equipLoc = "INVTYPE_WEAPON" })
+ns.Database:SetItem("B", "off", offhand)
+ns.Core:OnEvent("PLAYER_EQUIPMENT_CHANGED")
+local dualWieldMacro = ns.Swap.button:GetAttribute("macrotext")
+assert(dualWieldMacro:find("item:3002", 1, true) and not dualWieldMacro:find("item:2001", 1, true))
+assert(not dualWieldMacro:find("/run", 1, true))
+
+local equips = {}
+EquipItemByName = function(item, slot)
+    assert(not inCombat)
+    equips[#equips + 1] = { item = item, slot = slot }
+end
+GetItemCount = function() return 1 end
+local keyDown
+GetCVarBool = function(name)
+    assert(name == "ActionButtonUseKeyDown")
+    return keyDown
+end
+GetInventoryItemID = function(_, slot) return slot == 16 and 3001 or 3002 end
+local button = ns.Swap.button
+for _, down in ipairs({ true, false }) do
+    keyDown = down
+    equips = {}
+    button.scripts.PreClick(button, "LeftButton", true)
+    button.scripts.PreClick(button, "LeftButton", false)
+    assert(#equips == 2 and equips[1].item == "item:1001" and equips[2].item == "item:1002")
+end
+
+equips = {}
+inCombat = true
+group = 1
+ns.Core:OnEvent("ACTIVE_TALENT_GROUP_CHANGED")
+assert(button:GetAttribute("macrotext") == dualWieldMacro and ns.Database.talentGroup == 2)
+inCombat = false
+ns.Core:OnEvent("PLAYER_REGEN_ENABLED")
+assert(ns.Database.talentGroup == 1 and ns.Database:GetSet("B").main.itemID == 2001)
+assert(button:GetAttribute("macrotext"):find("item:2001", 1, true))
+assert(addonBindingKey == "MOUSEWHEELDOWN" and #equips == 0)
+
+ns.Database:Initialize(SimpleArsenalSwapDB)
+group = 2
+ns.Core:OnEvent("PLAYER_ENTERING_WORLD")
+assert(ns.Database:GetSet("A").off.itemID == 1002 and ns.Database:GetSet("B").off.itemID == 3002)
+assert(button:GetAttribute("macrotext") == dualWieldMacro and #equips == 0)
 
 print("test_options_runtime.lua: ok")

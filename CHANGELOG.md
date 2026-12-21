@@ -4,6 +4,18 @@ All notable changes to Simple Arsenal Swap will be documented here.
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-21
+
+### Added
+
+- Separate arsenals for the two talent groups. The same hotkey follows the
+  active group, and group 2 starts with a copy of group 1.
+
+### Fixed
+
+- Removed the `/run` command from the hotkey macro that triggered the
+  Blizzard custom-script warning on first use.
+
 ## 0.2.1 - 2026-10-20
 
 ### Added

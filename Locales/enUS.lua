@@ -4,6 +4,7 @@ ns.L = ns.L or {}
 local L = ns.L
 
 L.ADDON_NAME = "Simple Arsenal Swap"
+L.ADDON_NAME_WITH_SPEC = "Simple Arsenal Swap · Talent Group %d"
 L.ARSENAL_A = "Arsenal A"
 L.ARSENAL_B = "Arsenal B"
 L.MAIN_HAND = "Main hand"

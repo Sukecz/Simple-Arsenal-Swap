@@ -132,6 +132,22 @@ function ApiCompat:IsCombatLocked()
     return type(InCombatLockdown) == "function" and InCombatLockdown() or false
 end
 
+function ApiCompat:GetActiveTalentGroup()
+    local getGroup = C_SpecializationInfo and C_SpecializationInfo.GetActiveSpecGroup
+    if type(getGroup) ~= "function" then
+        getGroup = GetActiveTalentGroup
+    end
+    local group = type(getGroup) == "function" and getGroup()
+    return (group == 1 or group == 2) and group or nil
+end
+
+function ApiCompat:UsesKeyDown(button)
+    if type(SecureActionButton_ShouldUseOnKeyDown) == "function" then
+        return SecureActionButton_ShouldUseOnKeyDown(button)
+    end
+    return type(GetCVarBool) == "function" and GetCVarBool("ActionButtonUseKeyDown") or false
+end
+
 function ApiCompat:ClearCursor()
     if type(ClearCursor) == "function" then
         ClearCursor()

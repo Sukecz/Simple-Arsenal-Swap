@@ -25,10 +25,7 @@ local function appendCombatSet(lines, set)
 end
 
 function Swap:BuildMacro(setA, setB)
-    local lines = {
-        "/run SimpleArsenalSwap_ToggleOutOfCombat()",
-    }
-
+    local lines = {}
     if setA and setA.main and setB and setB.main then
         appendCombatSet(lines, setA)
         appendCombatSet(lines, setB)
@@ -156,6 +153,10 @@ function Swap:OnEquipmentChanged()
 end
 
 function Swap:ToggleOutOfCombat()
+    if ns.ApiCompat:IsCombatLocked() then
+        return false, "combat"
+    end
+
     if not ns.Database:IsReady() then
         ns.Core:Print(ns.L.STATUS_INCOMPLETE)
         return false, "incomplete"
@@ -164,10 +165,6 @@ function Swap:ToggleOutOfCombat()
     local targetKey = self:GetTargetSetKey()
     local target = ns.Database:GetSet(targetKey)
     local attemptID = self:BeginSwapAttempt(targetKey)
-    if ns.ApiCompat:IsCombatLocked() then
-        return false, "combat"
-    end
-
     local missing = self:FindMissingItem(target)
     if missing then
         self:ClearSwapAttempt(attemptID)
@@ -189,6 +186,19 @@ function Swap:ToggleOutOfCombat()
     return true, targetKey
 end
 
+function Swap:OnHotkey(button, mouseButton, down)
+    if mouseButton ~= "LeftButton" or (down == true) ~= ns.ApiCompat:UsesKeyDown(button) then
+        return
+    end
+    if ns.ApiCompat:IsCombatLocked() then
+        if ns.Database:IsReady() then
+            self:BeginSwapAttempt(self:GetTargetSetKey())
+        end
+    else
+        self:ToggleOutOfCombat()
+    end
+end
+
 function Swap:CreateSecureButton()
     if self.button then
         return self.button
@@ -196,6 +206,9 @@ function Swap:CreateSecureButton()
 
     self.button = CreateFrame("Button", C.SECURE_BUTTON_NAME, nil, "SecureActionButtonTemplate")
     self.button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
+    self.button:SetScript("PreClick", function(button, mouseButton, down)
+        self:OnHotkey(button, mouseButton, down)
+    end)
     -- With no override, the secure template follows ActionButtonUseKeyDown live.
     self:RefreshSecureButton()
     return self.button
@@ -216,8 +229,8 @@ function Swap:RefreshSecureButton()
         return
     end
 
-    self.button:SetAttribute("type", "macro")
-    self.button:SetAttribute("macrotext", macroText)
+    self.button:SetAttribute("type", macroText ~= "" and "macro" or nil)
+    self.button:SetAttribute("macrotext", macroText ~= "" and macroText or nil)
     self.refreshPending = false
 end
 

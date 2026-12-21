@@ -1,5 +1,14 @@
 # Compatibility status
 
+## Version 0.3.0
+
+The hotkey now runs out-of-combat equips through the button's `PreClick` handler.
+Its secure macro contains only the active group's combat equip commands.
+Offline tests cover the two key activation settings, saved talent groups, and
+deferral during combat lockdown. Live checks should include a first press on a
+client with script warnings enabled, both directions in combat, and switching
+talent groups without reloading.
+
 ## Version 0.2.1
 
 Uses the same client interfaces as 0.2.0 below. Adds a per-character notification
@@ -77,8 +86,8 @@ Record actual equipped slots, Blizzard errors, and the success overlay separatel
 
 ## Combat mechanism
 
-The secure button contains one out-of-combat hardware-event bridge plus
-precomputed `/equipslot [combat]` lines. Arsenal A is listed before Arsenal B.
+The secure button uses a hardware click callback outside combat and precomputed
+`/equipslot [combat]` lines in combat. Arsenal A is listed before Arsenal B.
 In combat, lines for the already-equipped arsenal are no-ops and the first real
 weapon change selects the opposite arsenal; Blizzard's weapon-swap cooldown is
 expected to prevent the later reverse lines from undoing it.

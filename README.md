@@ -12,7 +12,7 @@ between two configured weapon, shield, or off-hand combinations with one hotkey.
 - Burning Crusade Classic Anniversary
 - World of Warcraft: Forever beta — 1.60.1 (69913), live-tested by the maintainer
 
-Version `0.2.1` supports interface `16001` / `Camelot` for Forever,
+Version `0.3.0` supports interface `16001` / `Camelot` for Forever,
 Era/Hardcore (`11509`), and TBC (`20506`). It uses the client's `C_Item` API when available and falls back to legacy
 globals. See `COMPATIBILITY.md` for source evidence, the audit, and live-client checks.
 
@@ -39,6 +39,20 @@ one is configured. Blizzard combat text and the UI error-message area remain
 fallbacks when the dedicated message frame is unavailable.
 Uncheck **Show swap notifications** in `/sas` to hide this success text.
 The option is enabled by default and saved separately for each character.
+
+### Dual Talent Specialization
+
+On clients that report the active talent group, `/sas` shows which group you
+are editing. The same hotkey uses that group's own Arsenal A and Arsenal B.
+Changing talent groups selects the matching arsenals for the next key press.
+The first time you activate group 2, both arsenals are copied from group 1.
+After that, edits are saved separately.
+
+For a warrior, put your one-hander and shield in **A**. Put the two-hander
+in **B** for one talent group and the two one-handers in **B** for the other.
+Configure each group once by activating it in the game's talent window and
+opening `/sas`. If your current weapons match neither arsenal, the first press
+selects **A**, so this layout still takes you straight to the shield.
 
 ## Intended combinations
 

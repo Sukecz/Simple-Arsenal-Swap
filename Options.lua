@@ -421,6 +421,8 @@ function Options:Refresh()
         return
     end
 
+    local group = ns.Database.talentGroup
+    self.frame.title:SetText(group and string.format(L.ADDON_NAME_WITH_SPEC, group) or L.ADDON_NAME)
     self:RefreshItemSlot(self.frame.setA.main)
     self:RefreshItemSlot(self.frame.setA.off)
     self:RefreshItemSlot(self.frame.setB.main)
@@ -440,6 +442,13 @@ function Options:Refresh()
     self.frame.setB.title:SetTextColor(active == "B" and 0.2 or 1, active == "B" and 1 or 0.82, active == "B" and 0.2 or 0)
 end
 
+function Options:FinishSetNameEditing()
+    if self.frame then
+        self.frame.setA.title:ClearFocus()
+        self.frame.setB.title:ClearFocus()
+    end
+end
+
 function Options:Show()
     local frame = self:CreateFrame()
     frame:Show()
@@ -453,8 +462,7 @@ function Options:StartBindingCapture()
         return
     end
 
-    self.frame.setA.title:ClearFocus()
-    self.frame.setB.title:ClearFocus()
+    self:FinishSetNameEditing()
     self.frame.capture:Show()
     if type(self.frame.capture.SetPropagateKeyboardInput) == "function" then
         self.frame.capture:SetPropagateKeyboardInput(false)

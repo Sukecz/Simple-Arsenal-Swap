@@ -69,10 +69,14 @@ local function sanitizeSet(set)
     }
 end
 
+local function sanitizeArsenals(sets)
+    sets = type(sets) == "table" and sets or {}
+    return { A = sanitizeSet(sets.A), B = sanitizeSet(sets.B) }
+end
+
 function Database:Initialize(saved)
     saved = type(saved) == "table" and saved or {}
     local frame = type(saved.frame) == "table" and saved.frame or {}
-    local sets = type(saved.sets) == "table" and saved.sets or {}
     local showSwapNotifications = saved.showSwapNotifications
     if type(showSwapNotifications) ~= "boolean" then
         showSwapNotifications = ns.Defaults.showSwapNotifications
@@ -87,14 +91,20 @@ function Database:Initialize(saved)
             x = math.max(-5000, math.min(5000, tonumber(frame.x) or ns.Defaults.frame.x)),
             y = math.max(-5000, math.min(5000, tonumber(frame.y) or ns.Defaults.frame.y)),
         },
-        sets = {
-            A = sanitizeSet(sets.A),
-            B = sanitizeSet(sets.B),
-        },
+        sets = sanitizeArsenals(saved.sets),
+        secondarySets = type(saved.secondarySets) == "table" and sanitizeArsenals(saved.secondarySets) or nil,
     }
+    self.talentGroup = nil
 
     SimpleArsenalSwapDB = self.data
     return self.data
+end
+
+function Database:SetTalentGroup(group)
+    if group == 2 and not self.data.secondarySets then
+        self.data.secondarySets = sanitizeArsenals(self.data.sets)
+    end
+    self.talentGroup = group
 end
 
 function Database:AreSwapNotificationsEnabled()
@@ -106,7 +116,10 @@ function Database:SetSwapNotificationsEnabled(enabled)
 end
 
 function Database:GetSet(setKey)
-    return self.data and self.data.sets and self.data.sets[setKey]
+    if self.data then
+        local sets = self.talentGroup == 2 and self.data.secondarySets or self.data.sets
+        return sets[setKey]
+    end
 end
 
 function Database:GetSetName(setKey)

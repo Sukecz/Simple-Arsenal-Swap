@@ -14,11 +14,28 @@ end
 function Core:Initialize()
     ns.Database:Initialize(SimpleArsenalSwapDB)
     _G["BINDING_NAME_" .. ns.Constants.BINDING_ACTION] = ns.L.ADDON_NAME
-    SimpleArsenalSwap_ToggleOutOfCombat = function()
-        return ns.Swap:ToggleOutOfCombat()
-    end
     ns.Swap:CreateSecureButton()
     ns.SlashCommands:Register()
+end
+
+function Core:RefreshTalentGroup()
+    if ns.ApiCompat:IsCombatLocked() then
+        return false
+    end
+
+    local group = ns.ApiCompat:GetActiveTalentGroup()
+    if not group or group == ns.Database.talentGroup then
+        return false
+    end
+
+    ns.Options:FinishSetNameEditing()
+    ns.Swap:ClearSwapAttempt()
+    ns.Database:SetTalentGroup(group)
+    ns.Swap:RefreshSecureButton()
+    if ns.Options.frame and ns.Options.frame:IsShown() then
+        ns.Options:Refresh()
+    end
+    return true
 end
 
 function Core:OnEvent(event, ...)
@@ -30,11 +47,18 @@ function Core:OnEvent(event, ...)
         self:Initialize()
         self.frame:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
-        ns.Swap:RefreshSecureButton()
+        if not self:RefreshTalentGroup() then
+            ns.Swap:RefreshSecureButton()
+        end
         self:Print(ns.L.READY_LOGIN)
+    elseif event == "PLAYER_ENTERING_WORLD" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
+        self:RefreshTalentGroup()
     elseif event == "PLAYER_REGEN_DISABLED" then
         ns.Options:CancelBindingCaptureForCombat()
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if self:RefreshTalentGroup() then
+            return
+        end
         ns.Swap:OnCombatEnded()
         if ns.Options.frame and ns.Options.frame:IsShown() then
             ns.Options:Refresh()
@@ -60,6 +84,10 @@ end
 Core.frame = CreateFrame("Frame")
 Core.frame:RegisterEvent("ADDON_LOADED")
 Core.frame:RegisterEvent("PLAYER_LOGIN")
+Core.frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+if not C_EventUtils or not C_EventUtils.IsEventValid or C_EventUtils.IsEventValid("ACTIVE_TALENT_GROUP_CHANGED") then
+    Core.frame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+end
 Core.frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 Core.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 Core.frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
