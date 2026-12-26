@@ -132,15 +132,22 @@ assert(ns.Swap:GetTargetSetKey() == "A")
 local inCombat = false
 ns.ApiCompat.IsCombatLocked = function() return inCombat end
 local attributes = {}
+local setAttributeCalls = 0
 ns.Swap.button = {
     SetAttribute = function(_, key, value)
         assert(not inCombat, "secure attributes must never be changed in combat")
+        setAttributeCalls = setAttributeCalls + 1
         attributes[key] = value
     end,
 }
 ns.Swap:RefreshSecureButton()
 local beforeCombat = attributes.macrotext
+assert(setAttributeCalls == 2)
+ns.Swap:RefreshSecureButton()
+assert(setAttributeCalls == 2, "unchanged sets must skip redundant SetAttribute writes")
 inCombat = true
+ns.Swap:RefreshSecureButton()
+assert(not ns.Swap.refreshPending, "unchanged sets during combat must not queue a pending refresh")
 ns.Database.sets.B.main = { itemID = 4001, equipLoc = "INVTYPE_2HWEAPON" }
 ns.Swap:RefreshSecureButton()
 assert(ns.Swap.refreshPending and attributes.macrotext == beforeCombat)
@@ -149,6 +156,37 @@ assert(not ns.Swap:ClearBinding())
 inCombat = false
 ns.Swap:OnCombatEnded()
 assert(not ns.Swap.refreshPending and attributes.macrotext ~= beforeCombat)
+assert(setAttributeCalls == 4)
+
+-- Reused macro buffer must not leak lines from longer macros into shorter ones.
+local shorterMacro = ns.Swap:BuildMacro(
+    { main = { itemID = 5001, equipLoc = "INVTYPE_2HWEAPON" } },
+    { main = { itemID = 6001, equipLoc = "INVTYPE_2HWEAPON" } }
+)
+assert(shorterMacro == "/equipslot [combat] 16 item:5001\n/equipslot [combat] 16 item:6001", shorterMacro)
+
+-- Clearing a required main hand must clear secure attributes once, then skip repeats.
+ns.Database.sets.B.main = nil
+ns.Swap:RefreshSecureButton()
+assert(attributes.type == nil and attributes.macrotext == nil and setAttributeCalls == 6)
+ns.Swap:RefreshSecureButton()
+assert(setAttributeCalls == 6)
+
+-- FindMissingItem must detect missing main/off items and skip equipped or owned ones.
+local itemCounts = { [1001] = 0, [1002] = 0 }
+ns.ApiCompat.GetItemCount = function(_, item)
+    return itemCounts[item.itemID] or 0
+end
+inventory[16], inventory[17] = 9999, 9998
+local checkSet = {
+    main = { itemID = 1001, equipLoc = "INVTYPE_WEAPON" },
+    off = { itemID = 1002, equipLoc = "INVTYPE_SHIELD" },
+}
+assert(ns.Swap:FindMissingItem(checkSet) == checkSet.main)
+itemCounts[1001] = 1
+assert(ns.Swap:FindMissingItem(checkSet) == checkSet.off)
+inventory[17] = 1002
+assert(ns.Swap:FindMissingItem(checkSet) == nil)
 
 local action = ns.Constants.BINDING_ACTION
 local bindings = { K = action, L = action, M = "JUMP" }

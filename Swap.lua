@@ -4,34 +4,59 @@ local Swap = {}
 ns.Swap = Swap
 
 local C = ns.Constants
+local MAIN_HAND_CMD = "/equipslot [combat] " .. C.MAIN_HAND_SLOT .. " "
+local OFF_HAND_CMD = "/equipslot [combat] " .. C.OFF_HAND_SLOT .. " "
+local macroLines = {}
 
-local function itemToken(item)
-    if type(item) ~= "table" or not tonumber(item.itemID) then
+local function effectiveItemID(item)
+    if type(item) ~= "table" then
         return nil
     end
 
-    return "item:" .. math.floor(tonumber(item.itemID))
+    local itemID = tonumber(item.itemID)
+    return itemID and math.floor(itemID) or nil
 end
 
-local function appendCombatSet(lines, set)
-    if type(set) ~= "table" or not set.main then
-        return
+local function itemToken(item)
+    local itemID = effectiveItemID(item)
+    return itemID and ("item:" .. itemID) or nil
+end
+
+local function getMacroSignature(setA, setB)
+    if type(setA) ~= "table" or not setA.main or type(setB) ~= "table" or not setB.main then
+        return nil, nil, nil, nil
     end
 
-    lines[#lines + 1] = "/equipslot [combat] " .. C.MAIN_HAND_SLOT .. " " .. itemToken(set.main)
-    if set.off and not ns.ApiCompat:IsTwoHanded(set.main) then
-        lines[#lines + 1] = "/equipslot [combat] " .. C.OFF_HAND_SLOT .. " " .. itemToken(set.off)
+    local aMain = effectiveItemID(setA.main)
+    local aOff = setA.off and not ns.ApiCompat:IsTwoHanded(setA.main) and effectiveItemID(setA.off) or nil
+    local bMain = effectiveItemID(setB.main)
+    local bOff = setB.off and not ns.ApiCompat:IsTwoHanded(setB.main) and effectiveItemID(setB.off) or nil
+    return aMain, aOff, bMain, bOff
+end
+
+local function appendCombatSet(lines, count, set)
+    if type(set) ~= "table" or not set.main then
+        return count
     end
+
+    count = count + 1
+    lines[count] = MAIN_HAND_CMD .. itemToken(set.main)
+    if set.off and not ns.ApiCompat:IsTwoHanded(set.main) then
+        count = count + 1
+        lines[count] = OFF_HAND_CMD .. itemToken(set.off)
+    end
+    return count
 end
 
 function Swap:BuildMacro(setA, setB)
-    local lines = {}
-    if setA and setA.main and setB and setB.main then
-        appendCombatSet(lines, setA)
-        appendCombatSet(lines, setB)
+    if type(setA) ~= "table" or not setA.main or type(setB) ~= "table" or not setB.main then
+        return ""
     end
 
-    return table.concat(lines, "\n")
+    local count = 0
+    count = appendCombatSet(macroLines, count, setA)
+    count = appendCombatSet(macroLines, count, setB)
+    return table.concat(macroLines, "\n", 1, count)
 end
 
 function Swap:IsSetEquipped(set, mainItemID, offItemID)
@@ -85,17 +110,19 @@ function Swap:FindMissingItem(set)
         return nil
     end
 
-    local equippedMain = ns.ApiCompat:GetInventoryItemID(C.MAIN_HAND_SLOT)
-    local equippedOff = ns.ApiCompat:GetInventoryItemID(C.OFF_HAND_SLOT)
-    local items = {
-        { item = set.main, equipped = equippedMain },
-        { item = set.off, equipped = equippedOff },
-    }
+    if set.main then
+        local equippedMain = ns.ApiCompat:GetInventoryItemID(C.MAIN_HAND_SLOT)
+        if tonumber(equippedMain) ~= tonumber(set.main.itemID)
+            and ns.ApiCompat:GetItemCount(set.main) < 1 then
+            return set.main
+        end
+    end
 
-    for _, entry in ipairs(items) do
-        if entry.item and tonumber(entry.equipped) ~= tonumber(entry.item.itemID)
-            and ns.ApiCompat:GetItemCount(entry.item) < 1 then
-            return entry.item
+    if set.off then
+        local equippedOff = ns.ApiCompat:GetInventoryItemID(C.OFF_HAND_SLOT)
+        if tonumber(equippedOff) ~= tonumber(set.off.itemID)
+            and ns.ApiCompat:GetItemCount(set.off) < 1 then
+            return set.off
         end
     end
 
@@ -218,19 +245,38 @@ function Swap:RefreshSecureButton()
     if not self.button then
         return
     end
+
+    local setA = ns.Database:GetSet("A")
+    local setB = ns.Database:GetSet("B")
+    local aMain, aOff, bMain, bOff = getMacroSignature(setA, setB)
+    if self.appliedButton == self.button
+        and self.appliedAMain == aMain
+        and self.appliedAOff == aOff
+        and self.appliedBMain == bMain
+        and self.appliedBOff == bOff then
+        self.refreshPending = false
+        return
+    end
+
     if ns.ApiCompat:IsCombatLocked() then
         self.refreshPending = true
         return
     end
 
-    local macroText = self:BuildMacro(ns.Database:GetSet("A"), ns.Database:GetSet("B"))
+    local macroText = self:BuildMacro(setA, setB)
     if #macroText > C.MAX_MACRO_BYTES then
         ns.Core:Print("The generated swap action is too long and was not activated.")
         return
     end
 
-    self.button:SetAttribute("type", macroText ~= "" and "macro" or nil)
-    self.button:SetAttribute("macrotext", macroText ~= "" and macroText or nil)
+    local hasMacro = macroText ~= ""
+    self.button:SetAttribute("type", hasMacro and "macro" or nil)
+    self.button:SetAttribute("macrotext", hasMacro and macroText or nil)
+    self.appliedButton = self.button
+    self.appliedAMain = aMain
+    self.appliedAOff = aOff
+    self.appliedBMain = bMain
+    self.appliedBOff = bOff
     self.refreshPending = false
 end
 
