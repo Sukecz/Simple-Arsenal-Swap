@@ -51,6 +51,7 @@ function Core:OnEvent(event, ...)
             ns.Swap:RefreshSecureButton()
         end
         self:Print(ns.L.READY_LOGIN)
+        self.frame:UnregisterEvent("PLAYER_LOGIN")
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
         self:RefreshTalentGroup()
     elseif event == "PLAYER_REGEN_DISABLED" then
@@ -64,12 +65,11 @@ function Core:OnEvent(event, ...)
             ns.Options:Refresh()
         end
     elseif event == "PLAYER_EQUIPMENT_CHANGED" then
-        ns.Swap:OnEquipmentChanged()
-        ns.Swap:RefreshSecureButton()
-        if ns.Options.frame and ns.Options.frame:IsShown() then
-            ns.Options:Refresh()
+        local slot = ...
+        if slot and slot ~= ns.Constants.MAIN_HAND_SLOT and slot ~= ns.Constants.OFF_HAND_SLOT then
+            return
         end
-    elseif event == "BAG_UPDATE_DELAYED" or event == "GET_ITEM_INFO_RECEIVED" then
+        ns.Swap:OnEquipmentChanged()
         ns.Swap:RefreshSecureButton()
         if ns.Options.frame and ns.Options.frame:IsShown() then
             ns.Options:Refresh()
@@ -91,8 +91,6 @@ end
 Core.frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 Core.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 Core.frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-Core.frame:RegisterEvent("BAG_UPDATE_DELAYED")
-Core.frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 Core.frame:RegisterEvent("UPDATE_BINDINGS")
 Core.frame:SetScript("OnEvent", function(_, event, ...)
     Core:OnEvent(event, ...)

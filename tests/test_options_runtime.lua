@@ -3,6 +3,7 @@ local function newWidget()
         shown = true,
         attributes = {},
         scripts = {},
+        events = {},
     }
 
     function widget:SetSize() end
@@ -21,8 +22,8 @@ local function newWidget()
     function widget:SetPropagateKeyboardInput() end
     function widget:RegisterForDrag() end
     function widget:RegisterForClicks() end
-    function widget:RegisterEvent() end
-    function widget:UnregisterEvent() end
+    function widget:RegisterEvent(event) self.events[event] = true end
+    function widget:UnregisterEvent(event) self.events[event] = nil end
     function widget:SetBackdrop() end
     function widget:SetBackdropColor() end
     function widget:SetColorTexture() end
@@ -131,6 +132,9 @@ loadModule("SlashCommands.lua")
 loadModule("Core.lua")
 
 ns.Core:OnEvent("ADDON_LOADED", "SimpleArsenalSwap")
+assert(not ns.Core.frame.events.ADDON_LOADED, "ADDON_LOADED should unregister after initialization")
+assert(not ns.Core.frame.events.BAG_UPDATE_DELAYED, "bag events do not affect the macro or options UI")
+assert(not ns.Core.frame.events.GET_ITEM_INFO_RECEIVED, "unfiltered item cache events should not be registered")
 assert(SimpleArsenalSwapDB and SimpleArsenalSwapDB.schemaVersion == 3)
 assert(ns.Swap.button)
 assert(ns.Swap.button:GetAttribute("type") == nil, "incomplete arsenals should have no action")
@@ -238,6 +242,7 @@ local shield = { itemID = 1002, equipLoc = "INVTYPE_SHIELD" }
 ns.Database:SetItem("A", "off", shield)
 ns.Options:Show()
 ns.Core:OnEvent("PLAYER_LOGIN")
+assert(not ns.Core.frame.events.PLAYER_LOGIN, "PLAYER_LOGIN should unregister once handled")
 assert(ns.Database.talentGroup == 2 and frame.title.text == string.format(ns.L.ADDON_NAME_WITH_SPEC, 2))
 assert(ns.Database:GetSet("B").main.itemID == 2001 and ns.Database:GetSetName("A") == "Tank")
 ns.Database:SetItem("B", "main", { itemID = 3001, equipLoc = "INVTYPE_WEAPON" })
@@ -284,5 +289,19 @@ group = 2
 ns.Core:OnEvent("PLAYER_ENTERING_WORLD")
 assert(ns.Database:GetSet("A").off.itemID == 1002 and ns.Database:GetSet("B").off.itemID == 3002)
 assert(button:GetAttribute("macrotext") == dualWieldMacro and #equips == 0)
+
+local refreshCalls = 0
+local originalRefresh = ns.Options.Refresh
+ns.Options.Refresh = function(self)
+    refreshCalls = refreshCalls + 1
+    return originalRefresh(self)
+end
+ns.Core:OnEvent("PLAYER_EQUIPMENT_CHANGED", 13, true)
+assert(refreshCalls == 0, "non-weapon equipment slot changes should be ignored")
+ns.Core:OnEvent("PLAYER_EQUIPMENT_CHANGED", 16, true)
+assert(refreshCalls == 1, "main-hand changes should still refresh shown options")
+ns.Core:OnEvent("PLAYER_EQUIPMENT_CHANGED", 17, true)
+assert(refreshCalls == 2, "off-hand changes should still refresh shown options")
+ns.Options.Refresh = originalRefresh
 
 print("test_options_runtime.lua: ok")

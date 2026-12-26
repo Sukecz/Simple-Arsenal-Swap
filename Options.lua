@@ -400,13 +400,15 @@ function Options:RefreshItemSlot(button)
     button.icon:SetTexture(item and item.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
 end
 
-function Options:RefreshStatus()
+function Options:RefreshStatus(active)
     if not ns.Database:IsReady() then
         self:SetMessage(L.CONFIGURE_BOTH, true)
         return
     end
 
-    local active = ns.Swap:GetActiveSet()
+    if active == nil then
+        active = ns.Swap:GetActiveSet()
+    end
     if active == "A" then
         self:SetMessage(string.format(L.ACTIVE_SET, ns.Database:GetSetName("A")), false)
     elseif active == "B" then
@@ -435,9 +437,9 @@ function Options:Refresh()
     end
     self.frame.hotkey:SetText(formatKey(ns.Swap:GetBindingKey()))
     self.frame.showSwapNotifications:SetChecked(ns.Database:AreSwapNotificationsEnabled())
-    self:RefreshStatus()
 
     local active = ns.Swap:GetActiveSet()
+    self:RefreshStatus(active or false)
     self.frame.setA.title:SetTextColor(active == "A" and 0.2 or 1, active == "A" and 1 or 0.82, active == "A" and 0.2 or 0)
     self.frame.setB.title:SetTextColor(active == "B" and 0.2 or 1, active == "B" and 1 or 0.82, active == "B" and 0.2 or 0)
 end
